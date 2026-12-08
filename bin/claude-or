@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Start Claude Code through the OpenRouter policy & cost proxy.
+# Starts the proxy in the background if it is not already running, then runs claude.
+#
+#   bin/claude-or                    # any claude arguments work: bin/claude-or -p "..."
+#
+# Environment:
+#   OPENROUTER_API_KEY         your key (or ANTHROPIC_AUTH_TOKEN)
+#   AGENT_POLICY_PORT          proxy port, default 8787
+#   AGENT_POLICY_PROXY_ARGS    extra proxy flags, e.g. "--daily-budget 5 --monthly-budget 60"
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+port="${AGENT_POLICY_PORT:-8787}"
+key="${OPENROUTER_API_KEY:-${ANTHROPIC_AUTH_TOKEN:-}}"
+
+if [ -z "$key" ]; then
+  echo "claude-or: set OPENROUTER_API_KEY first" >&2
+  exit 1
+fi
+command -v claude >/dev/null || { echo "claude-or: claude CLI not found" >&2; exit 1; }
+
+listening() { python3 -c 'import socket,sys; s=socket.socket(); s.settimeout(0.3); sys.exit(s.connect_ex(("127.0.0.1", int(sys.argv[1]))))' "$port"; }
+
+if ! listening; then
+  mkdir -p "$root/logs"
+  # shellcheck disable=SC2086
+  nohup python3 "$root/tools/cost_proxy.py" --port "$port" ${AGENT_POLICY_PROXY_ARGS:-} \
+    >>"$root/logs/proxy.log" 2>&1 &
+  for _ in $(seq 50); do listening && break; sleep 0.1; done
+  listening || { echo "claude-or: proxy did not start, see $root/logs/proxy.log" >&2; exit 1; }
+  echo "claude-or: proxy started on 127.0.0.1:$port (log: logs/proxy.log)" >&2
+fi
+
+export ANTHROPIC_BASE_URL="http://127.0.0.1:$port/api"
+export ANTHROPIC_AUTH_TOKEN="$key"
+export ANTHROPIC_API_KEY=""
+exec claude "$@"
