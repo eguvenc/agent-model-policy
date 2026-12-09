@@ -12,7 +12,7 @@ Cheap models do routine work; Claude Sonnet 4.6 does the work where quality matt
 | Architecture design | `architect`         | `anthropic/claude-sonnet-4.6` |
 | Code review         | `code-reviewer`     | `anthropic/claude-sonnet-4.6` |
 
-The main Claude Code session runs on Sonnet 4.6. It classifies each task, delegates it to the matching subagent, and reviews what comes back. The full rules are in [AGENTS.md](AGENTS.md).
+The main Claude Code session runs on Sonnet 4.6. It classifies each task, delegates it to the matching subagent, and reviews what comes back. The full rules are in [AGENTS.md](AGENTS.md). The problems this project addresses and its requirements are described in [REQUIREMENTS.md](REQUIREMENTS.md).
 
 > **Not yet verified end to end.** Whether Claude Code passes the full OpenRouter model ID in a subagent's `model:` field through to OpenRouter has not been confirmed. Run the end-to-end test in [Verify the setup](#4-verify-the-setup) before you rely on the Qwen agents.
 
